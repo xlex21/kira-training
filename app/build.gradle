@@ -1,0 +1,42 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.kira.training'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'com.kira.training'
+        minSdk 26
+        targetSdk 34
+        versionCode Integer.parseInt(System.getenv('VERSION_CODE') ?: '1')
+        versionName "1.0." + (System.getenv('VERSION_CODE') ?: '0')
+    }
+
+    // Misma firma en todas las compilaciones: así cada APK nuevo se instala
+    // encima del anterior sin perder tus datos.
+    signingConfigs {
+        kira {
+            storeFile file('kira.keystore')
+            storePassword 'kiratraining'
+            keyAlias 'kira'
+            keyPassword 'kiratraining'
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.kira
+        }
+        debug {
+            signingConfig signingConfigs.kira
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+}

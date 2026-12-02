@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#07070a">
+<title>KIRA TRAINING</title>
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<div id="app">
+  <main id="view"></main>
+</div>
+<nav id="tabbar"></nav>
+<div id="restbar">
+  <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#ff2a44" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 1.5M9.5 2.5h5"/></svg>
+  <div class="grow" style="min-width:0"><div class="t" id="rest-t">00:00</div><div class="tiny mut ellip" id="rest-n">Descanso</div></div>
+  <button class="btn xs" data-a="restAdd" data-d="-15">−15</button>
+  <button class="btn xs" data-a="restAdd" data-d="15">+15</button>
+  <button class="btn xs primary" data-a="restSkip">Saltar</button>
+  <div class="p" id="rest-p"></div>
+</div>
+<div id="sheet-wrap"><div id="sheet-bg"></div><div id="sheet"><div class="grab"></div><div id="sheet-body"></div></div></div>
+<div id="toast"></div>
+<script src="vendor/chart.umd.min.js"></script>
+<script src="js/data.js"></script>
+<script src="js/core.js"></script>
+<script src="js/kira.js"></script>
+<script src="js/figure.js"></script>
+<script src="js/logic.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/screens_train.js"></script>
+<script src="js/screens_more.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
