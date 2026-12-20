@@ -6,15 +6,14 @@ function greeting() { const h = new Date().getHours(); return h < 6 ? 'Buenas no
 
 SCREENS.home = {
   render() {
-    const now = new Date(), wd = now.getDay(), r = S.routine[wd], today = dkey();
+    const now = new Date(), wd = now.getDay(), ni = planNextIndex(), r = S.plan.sessions[ni] || { title: 'Sin plan', items: [] }, today = dkey();
     const todaySess = sessionsOn(today);
     const trainedToday = todaySess.some(s => s.exercises.length);
     const ellToday = todaySess.reduce((a, s) => a + (s.elliptical && s.elliptical.done ? s.elliptical.sec : 0), 0);
     const st = streakInfo(), w = weekInfo();
     const name = S.profile.name ? esc(S.profile.name.split(' ')[0]) : '';
     let mood = 'welcome';
-    if (r.rest && !trainedToday) mood = 'rest';
-    else if (trainedToday) mood = 'congrats';
+    if (trainedToday) mood = 'congrats';
     else if (st.brokenRecently) mood = 'encourage';
     else if (st.current >= 3) mood = 'streak';
     const phrase = PHRASES[dayOfYear(now) % PHRASES.length];
@@ -29,19 +28,13 @@ SCREENS.home = {
     if (st.brokenRecently && !trainedToday) banner = `<div class="card glow banner">${Kira.svg('encourage', 64)}<div class="grow"><b class="h" style="font-size:18px">La racha se ha cortado</b><div class="small tx2">No pasa nada. Lo importante es volver. Hoy puede ser el día 1 de una racha nueva.</div></div></div>`;
     else if (!S.sessions.length) banner = `<div class="card glow banner">${Kira.svg('motivate', 64)}<div class="grow"><b class="h" style="font-size:18px">¡Primer entrenamiento!</b><div class="small tx2">Cuando completes tu primera sesión, aquí aparecerá tu progreso real.</div></div></div>`;
 
-    const todayCard = r.rest ? `
+    const exNames = r.items.filter(i => { const e = exById(i.exId); return e && !['Estiramientos', 'Movilidad'].includes(e.group) && i.exId !== 'warmup_ell'; }).map(i => esc(exName(i.exId)));
+    const todayCard = `
       <div class="card hero glow">
-        <div class="row"><div class="grow"><span class="badge mut">HOY · ${DAY_NAMES[wd].toUpperCase()}</span>
-          <div class="today-title">Día de descanso</div>
-          <div class="today-ex">Kira también descansa. Recuperar es parte del progreso.</div></div>${Kira.svg('rest', 92)}</div>
-        ${trainedToday ? `<div class="badge ok" style="margin-bottom:10px">${ic('check')} Has entrenado hoy</div>` : ''}
-        <button class="btn block ghost" data-a="startToday">${ic('dumbbell')} Entrenar igualmente</button>
-      </div>` : `
-      <div class="card hero glow">
-        <span class="badge">HOY · ${DAY_NAMES[wd].toUpperCase()}</span>
+        <span class="badge">SIGUIENTE · SESIÓN ${ni + 1} DE ${S.plan.sessions.length}</span>
         <div class="today-title">${esc(r.title)}</div>
-        <div class="today-ex">${r.items.map(i => esc(exName(i.exId))).join(' · ') || 'Sin ejercicios'}</div>
-        ${trainedToday ? `<div class="badge ok" style="margin-bottom:12px">${ic('check')} Entrenamiento de hoy completado</div>` : ''}
+        <div class="today-ex">${exNames.join(' · ') || 'Sin ejercicios'}${r.elliptical && S.equipment.elliptical ? ` · elíptica ${r.ellTarget} min` : ''}</div>
+        ${trainedToday ? `<div class="badge ok" style="margin-bottom:12px">${ic('check')} Hoy ya has entrenado</div>` : `<div class="small mut" style="margin:-4px 0 12px">¿Cansado? Descansar también cuenta: 1–2 días de recuperación no rompen la racha.</div>`}
         ${S.active
           ? `<button class="btn primary block pulse" data-a="openWorkout">${ic('play')} Continuar entrenamiento</button>`
           : `<button class="btn primary block ${trainedToday ? '' : 'pulse'}" data-a="startToday">${ic('play')} ${trainedToday ? 'Entrenar de nuevo' : 'Empezar entrenamiento'}</button>`}
@@ -55,15 +48,15 @@ SCREENS.home = {
       ${todayCard}
       ${S.equipment.elliptical ? `<div class="card row tap" data-a="startElliptical">
         <div class="stat" style="padding:0;border:0;background:none"><div class="ic" style="margin:0">${ic('elliptical')}</div></div>
-        <div class="grow"><b>Elíptica <span class="mut small">· opcional</span></b><div class="small mut">${ellToday ? `Hoy: ${Math.round(ellToday / 60)} min registrados` : `Objetivo habitual: ${S.equipment.ellipticalTarget} min`}</div></div>
+        <div class="grow"><b>Elíptica <span class="mut small">· opcional</span></b><div class="small mut">${ellToday ? `Hoy: ${Math.round(ellToday / 60)} min registrados` : `Objetivo: ${planEllTarget(ni)} min a ritmo moderado`}</div></div>
         <span class="btn sm ${ellToday ? '' : 'ghost'}">${ellToday ? ic('plus') : ic('play')}</span></div>` : ''}
 
       <div class="card">
         <div class="row"><div class="grow"><h3 style="margin:0">Progreso semanal</h3>
-          <div class="small mut">${w.done} de ${w.planned} días de entrenamiento</div>
+          <div class="small mut">${w.done} de ${w.planned} sesiones esta semana</div>
           <div class="flame" style="margin-top:10px">${ic('flame')}<span class="h" style="font-size:26px">${st.current}</span><span class="small mut">día${st.current === 1 ? '' : 's'} de racha · mejor ${st.best}</span></div></div>
           <div class="ring"><svg viewBox="0 0 78 78"><circle cx="39" cy="39" r="33" fill="none" stroke="var(--s3)" stroke-width="8"/><circle cx="39" cy="39" r="33" fill="none" stroke="var(--acc)" stroke-width="8" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - pct)}" style="filter:drop-shadow(0 0 4px rgba(255,42,68,.8))"/></svg><div class="rv">${Math.round(pct * 100)}%</div></div></div>
-        <div class="week">${w.days.map(d => `<div class="wd ${d.active ? 'done' : d.rest ? 'rest' : d.absence ? 'abs' : d.st === 'missed' ? 'missed' : ''} ${d.today ? 'today' : ''}">${DAY_SHORT[d.wd]}<i>${d.active ? ic('check') : d.rest ? ic('moon') : d.absence ? ic('note') : ''}</i></div>`).join('')}</div>
+        <div class="week">${w.days.map(d => `<div class="wd ${d.active ? 'done' : d.rest ? 'rest' : d.absence ? 'abs' : ''} ${d.today ? 'today' : ''}">${DAY_SHORT[d.wd]}<i>${d.active ? ic('check') : d.rest ? ic('moon') : d.absence ? ic('note') : ''}</i></div>`).join('')}</div>
       </div>
 
       <div class="grid3">
@@ -110,14 +103,14 @@ function sessionCard(s) {
 ACTIONS.goalCheck = (el) => { const g = S.goals.find(x => x.id === el.dataset.id); if (g) { g.done = !g.done; save(); refresh(); if (g.done) toast('¡Objetivo cumplido!', 'trophy'); } };
 ACTIONS.openSession = (el) => go('session', { id: el.dataset.id });
 ACTIONS.openWorkout = () => { if (S.active) go('workout'); };
-ACTIONS.startToday = () => startWorkout({ day: new Date().getDay() });
+ACTIONS.startToday = () => startWorkout({ plan: planNextIndex() });
 ACTIONS.startElliptical = () => startWorkout({ ellipticalOnly: true });
 
 /* =================== ENTRENAR =================== */
 SCREENS.train = {
   render() {
     const wd = new Date().getDay();
-    return `<div class="top"><h1>Entrenar<small>Tu rutina semanal con mancuernas</small></h1><button class="iconbtn" data-a="trainMenu">${ic('dots')}</button></div>
+    return `<div class="top"><h1>Entrenar<small>Plan de 4 sesiones · fuerza, movilidad y fútbol</small></h1><button class="iconbtn" data-a="trainMenu">${ic('dots')}</button></div>
     <div class="stagger">
       ${S.active ? `<div class="card glow row tap" data-a="openWorkout">${Kira.svg('train', 56)}<div class="grow"><b class="h" style="font-size:18px">Sesión en curso</b><div class="small mut">${esc(S.active.title)} · <span data-clock="session">${fmtDur((Date.now() - S.active.start) / 1000)}</span></div></div><span class="btn sm primary">${ic('play')}</span></div>` : ''}
       <div class="grid2">
@@ -126,36 +119,41 @@ SCREENS.train = {
         <button class="card tap" style="margin:0;text-align:left" data-a="go" data-to="library"><div class="stat" style="padding:0;border:0;background:none"><div class="ic">${ic('book')}</div></div><b>Biblioteca</b><div class="small mut">Técnica y animaciones</div></button>
         <button class="card tap" style="margin:0;text-align:left" data-a="go" data-to="absence"><div class="stat" style="padding:0;border:0;background:none"><div class="ic">${ic('note')}</div></div><b>Ausencia</b><div class="small mut">Registrar por qué no entrenas</div></button>
       </div>
-      <div class="sec-title">Mi semana</div>
-      ${WEEK_ORDER.map(d => { const r = S.routine[d]; return `
-        <div class="day-row ${d === wd ? 'today' : ''}">
-          <div class="dn">${DAY_SHORT[d]}</div>
-          <div class="grow" data-a="go" data-to="routine" data-day="${d}"><b class="ellip" style="display:block">${esc(r.title)}</b>
-            <span class="small mut">${r.rest ? 'Descanso' : r.items.length + ' ejercicios · ' + r.items.reduce((a, i) => a + i.sets.length, 0) + ' series'}${r.elliptical && S.equipment.elliptical ? ' · elíptica opc.' : ''}</span></div>
-          <button class="iconbtn" data-a="go" data-to="routine" data-day="${d}" aria-label="Editar">${ic('edit')}</button>
-          ${r.rest ? '' : `<button class="iconbtn" style="background:var(--acc);border-color:var(--acc);color:#fff" data-a="startDay" data-day="${d}" aria-label="Empezar">${ic('play')}</button>`}
+      <div class="sec-title">Mi plan · ${S.plan.sessions.length} sesiones en orden <button data-a="planAdd">+ Sesión</button></div>
+      ${S.plan.sessions.map((r, i) => { const nx = i === planNextIndex(); return `
+        <div class="day-row ${nx ? 'today' : ''}">
+          <div class="dn">${i + 1}</div>
+          <div class="grow" data-a="go" data-to="routine" data-day="${i}"><b class="ellip" style="display:block">${esc(r.title)}</b>
+            <span class="small mut">${nx ? '<b class="acc">Siguiente</b> · ' : ''}${r.items.length} ejercicios · ${r.items.reduce((a, it) => a + it.sets.length, 0)} series${r.elliptical && S.equipment.elliptical ? ' · elíptica ' + r.ellTarget + ' min' : ''}</span></div>
+          <button class="iconbtn" data-a="go" data-to="routine" data-day="${i}" aria-label="Editar">${ic('edit')}</button>
+          <button class="iconbtn" style="background:var(--acc);border-color:var(--acc);color:#fff" data-a="startDay" data-day="${i}" aria-label="Empezar">${ic('play')}</button>
         </div>`; }).join('')}
+      <details class="card" style="margin-top:6px"><summary class="h" style="font-size:17px;cursor:pointer">Indicaciones generales</summary>
+        <ul class="bul" style="margin-top:10px">${(S.plan.notes || []).map(n => `<li>${esc(n)}</li>`).join('')}</ul></details>
     </div>`;
   }
 };
-ACTIONS.startDay = (el) => startWorkout({ day: +el.dataset.day });
+ACTIONS.startDay = (el) => startWorkout({ plan: +el.dataset.day });
+ACTIONS.planAdd = () => { S.plan.sessions.push({ id: uid(), title: 'Nueva sesión', sub: '', elliptical: false, ellTarget: 20, items: [] }); save(); go('routine', { day: S.plan.sessions.length - 1 }); };
 ACTIONS.startEmpty = () => startWorkout({ empty: true });
-ACTIONS.trainMenu = () => openSheet(`<h2>Rutina</h2>
-  <button class="opt" data-a="resetRoutine">${ic('repeat')} Restaurar rutina original</button>
+ACTIONS.trainMenu = () => openSheet(`<h2>Plan</h2>
+  <button class="opt" data-a="resetRoutine">${ic('repeat')} Restaurar plan de 4 sesiones</button>
   <button class="opt" data-a="go" data-to="library" onclick="closeSheet()">${ic('book')} Biblioteca de ejercicios</button>
   <button class="opt" data-a="go" data-to="calendar" onclick="closeSheet()">${ic('calendar')} Calendario de actividad</button>`);
-ACTIONS.resetRoutine = () => confirmSheet('Restaurar rutina', 'Se sustituirá tu rutina semanal actual por la rutina original. Tus sesiones no se modifican.', 'Restaurar', () => { S.routine = defaultRoutine(); save(); refresh(); toast('Rutina restaurada'); });
+ACTIONS.resetRoutine = () => confirmSheet('Restaurar plan', 'Se sustituirá tu plan actual por el plan original de 4 sesiones. Tus sesiones guardadas no se modifican.', 'Restaurar', () => { S.plan = defaultPlan(); save(); refresh(); toast('Plan restaurado'); });
 
 /* =================== EDITOR DE RUTINA =================== */
 SCREENS.routine = {
   full: true,
   render(p) {
-    const d = +p.day, r = S.routine[d];
-    return topbar(DAY_NAMES[d], 'Edita el plan de este día') + `
+    const d = +p.day, r = S.plan.sessions[d];
+    if (!r) return topbar('Sesión') + '<div class="empty">No encontrada</div>';
+    return topbar('Sesión ' + (d + 1), 'Edita esta sesión del plan', `<button class="iconbtn" data-a="planDel" data-day="${d}">${ic('trash')}</button>`) + `
       <div class="card">
-        <div class="field"><label>Nombre del entrenamiento</label><input class="inp" value="${esc(r.title)}" data-i="rtTitle" data-day="${d}" data-key="rt-title"></div>
-        <div class="setting"><div class="ic">${ic('moon')}</div><div class="grow"><b>Día de descanso</b><span>No penaliza tu racha</span></div>${toggle(r.rest, `data-i="rtRestDay" data-day="${d}"`)}</div>
-        ${S.equipment.elliptical ? `<div class="setting"><div class="ic">${ic('elliptical')}</div><div class="grow"><b>Elíptica opcional</b><span>Aparece en la sesión y en el recordatorio</span></div>${toggle(r.elliptical, `data-i="rtEll" data-day="${d}"`)}</div>` : ''}
+        <div class="field"><label>Nombre de la sesión</label><input class="inp" value="${esc(r.title)}" data-i="rtTitle" data-day="${d}" data-key="rt-title"></div>
+        ${S.equipment.elliptical ? `<div class="setting"><div class="ic">${ic('elliptical')}</div><div class="grow"><b>Cardio en elíptica</b><span>Aparece en la sesión con cronómetro</span></div>${toggle(r.elliptical, `data-i="rtEll" data-day="${d}"`)}</div>
+        ${r.elliptical ? `<div class="field" style="margin-top:10px"><label>Minutos de elíptica</label><input class="inp" inputmode="numeric" value="${r.ellTarget}" data-i="rtEllT" data-day="${d}" data-key="rt-ellt"></div>` : ''}` : ''}
+        <div class="row" style="margin-top:8px"><button class="btn xs" data-a="planMove" data-day="${d}" data-dir="-1" ${d === 0 ? 'disabled' : ''}>${ic('up')} Antes</button><button class="btn xs" data-a="planMove" data-day="${d}" data-dir="1" ${d === S.plan.sessions.length - 1 ? 'disabled' : ''}>${ic('down')} Después</button></div>
       </div>
       ${r.items.map((it, ii) => routineItem(d, it, ii, r.items.length)).join('')}
       <button class="btn block ghost" data-a="go" data-to="library" data-pick="routine" data-day="${d}">${ic('plus')} Añadir ejercicio</button>
@@ -166,7 +164,7 @@ function routineItem(d, it, ii, n) {
   const ex = exById(it.exId) || { name: 'Eliminado', type: 'weight' };
   const timed = ex.type === 'time', bw = ex.type === 'reps';
   return `<div class="ex-card">
-    <div class="ex-head"><div class="thumb">${Figure.still(ex.anim)}</div><div class="grow"><div class="name">${esc(ex.name)}</div><div class="sub">${esc(ex.group || '')} · descanso ${it.rest}s</div></div>
+    <div class="ex-head"><div class="thumb">${Figure.still(ex.anim)}</div><div class="grow"><div class="name">${esc(ex.name)}</div><div class="sub">${it.target ? esc(it.target) + ' · ' : ''}descanso ${it.rest}s</div></div>
       <div class="reorder"><button data-a="rtMove" data-day="${d}" data-ii="${ii}" data-dir="-1" ${ii === 0 ? 'disabled' : ''}>${ic('up')}</button><button data-a="rtMove" data-day="${d}" data-ii="${ii}" data-dir="1" ${ii === n - 1 ? 'disabled' : ''}>${ic('down')}</button></div>
       <button class="iconbtn" data-a="rtDel" data-day="${d}" data-ii="${ii}">${ic('trash')}</button></div>
     <table class="sets"><tr><th>SERIE</th>${timed ? '<th>SEGUNDOS</th>' : bw ? '<th>REPS</th>' : '<th>KG</th><th>REPS</th>'}<th></th></tr>
@@ -177,18 +175,20 @@ function routineItem(d, it, ii, n) {
       <td class="ck"><button data-a="rtDelSet" data-day="${d}" data-ii="${ii}" data-si="${si}">${ic('minus')}</button></td></tr>`).join('')}
     </table>
     <div class="ex-actions"><button class="btn xs" data-a="rtAddSet" data-day="${d}" data-ii="${ii}">${ic('plus')} Serie</button>
-      <select class="inp" style="height:32px;width:auto;font-size:13px;border-radius:10px" data-i="rtRest" data-day="${d}" data-ii="${ii}">${[30, 45, 60, 75, 90, 120, 150, 180].map(v => `<option value="${v}" ${v === it.rest ? 'selected' : ''}>Descanso ${v}s</option>`).join('')}</select></div>
+      <select class="inp" style="height:32px;width:auto;font-size:13px;border-radius:10px" data-i="rtRest" data-day="${d}" data-ii="${ii}">${[10, 20, 30, 45, 60, 75, 90, 120, 150, 180].map(v => `<option value="${v}" ${v === it.rest ? 'selected' : ''}>Descanso ${v}s</option>`).join('')}</select></div>
   </div>`;
 }
-INPUTS.rtTitle = (el) => { S.routine[el.dataset.day].title = el.value; save(); };
-INPUTS.rtRestDay = (el) => { S.routine[el.dataset.day].rest = el.checked; save(); };
-INPUTS.rtEll = (el) => { S.routine[el.dataset.day].elliptical = el.checked; save(); };
-INPUTS.rtSet = (el) => { const it = S.routine[el.dataset.day].items[el.dataset.ii]; it.sets[el.dataset.si][el.dataset.f] = num(el.value); save(); };
-INPUTS.rtRest = (el) => { S.routine[el.dataset.day].items[el.dataset.ii].rest = +el.value; save(); refresh(); };
-ACTIONS.rtAddSet = (el) => { const it = S.routine[el.dataset.day].items[el.dataset.ii]; const last = it.sets[it.sets.length - 1] || { kg: S.equipment.minKg, reps: 12 }; it.sets.push(Object.assign({}, last)); save(); refresh(); };
-ACTIONS.rtDelSet = (el) => { const it = S.routine[el.dataset.day].items[el.dataset.ii]; if (it.sets.length > 1) { it.sets.splice(el.dataset.si, 1); save(); refresh(); } else toast('Mínimo una serie', 'info'); };
-ACTIONS.rtMove = (el) => { const a = S.routine[el.dataset.day].items, i = +el.dataset.ii, j = i + +el.dataset.dir; if (j < 0 || j >= a.length) return; [a[i], a[j]] = [a[j], a[i]]; save(); refresh(); };
-ACTIONS.rtDel = (el) => { const a = S.routine[el.dataset.day].items; const n = exName(a[el.dataset.ii].exId); a.splice(el.dataset.ii, 1); save(); refresh(); toast(`${n} eliminado de la rutina`, 'trash'); };
+INPUTS.rtTitle = (el) => { S.plan.sessions[el.dataset.day].title = el.value; save(); };
+INPUTS.rtEllT = (el) => { S.plan.sessions[el.dataset.day].ellTarget = Math.max(1, num(el.value)); save(); };
+ACTIONS.planMove = (el) => { const a = S.plan.sessions, i = +el.dataset.day, j = i + +el.dataset.dir; if (j < 0 || j >= a.length) return; [a[i], a[j]] = [a[j], a[i]]; save(); replace('routine', { day: j }); };
+ACTIONS.planDel = (el) => confirmSheet('Eliminar sesión', 'Se quitará del plan. Tus entrenamientos guardados no se modifican.', 'Eliminar', () => { S.plan.sessions.splice(+el.dataset.day, 1); save(); back(); });
+INPUTS.rtEll = (el) => { S.plan.sessions[el.dataset.day].elliptical = el.checked; save(); refresh(); };
+INPUTS.rtSet = (el) => { const it = S.plan.sessions[el.dataset.day].items[el.dataset.ii]; it.sets[el.dataset.si][el.dataset.f] = num(el.value); save(); };
+INPUTS.rtRest = (el) => { S.plan.sessions[el.dataset.day].items[el.dataset.ii].rest = +el.value; save(); refresh(); };
+ACTIONS.rtAddSet = (el) => { const it = S.plan.sessions[el.dataset.day].items[el.dataset.ii]; const last = it.sets[it.sets.length - 1] || { kg: S.equipment.minKg, reps: 12 }; it.sets.push(Object.assign({}, last)); save(); refresh(); };
+ACTIONS.rtDelSet = (el) => { const it = S.plan.sessions[el.dataset.day].items[el.dataset.ii]; if (it.sets.length > 1) { it.sets.splice(el.dataset.si, 1); save(); refresh(); } else toast('Mínimo una serie', 'info'); };
+ACTIONS.rtMove = (el) => { const a = S.plan.sessions[el.dataset.day].items, i = +el.dataset.ii, j = i + +el.dataset.dir; if (j < 0 || j >= a.length) return; [a[i], a[j]] = [a[j], a[i]]; save(); refresh(); };
+ACTIONS.rtDel = (el) => { const a = S.plan.sessions[el.dataset.day].items; const n = exName(a[el.dataset.ii].exId); a.splice(el.dataset.ii, 1); save(); refresh(); toast(`${n} eliminado de la rutina`, 'trash'); };
 
 /* =================== BIBLIOTECA =================== */
 const lib = { q: '', g: '' };
@@ -215,7 +215,7 @@ ACTIONS.libPick = (el) => {
   const ex = exById(el.dataset.id); if (!ex) return;
   if (el.dataset.pick === 'routine') {
     const d = +el.dataset.day;
-    S.routine[d].items.push({ exId: ex.id, rest: ex.type === 'time' ? 45 : S.prefs.rest, sets: Array.from({ length: 3 }, () => ex.type === 'time' ? { sec: 30 } : ex.type === 'reps' ? { reps: 12 } : { kg: S.equipment.minKg, reps: 12 }) });
+    S.plan.sessions[d].items.push({ exId: ex.id, target: '', rest: ex.type === 'time' ? 45 : S.prefs.rest, sets: Array.from({ length: 3 }, () => ex.type === 'time' ? { sec: 30 } : ex.type === 'reps' ? { reps: 12 } : { kg: S.equipment.minKg, reps: 12 }) });
   } else if (el.dataset.pick === 'workout' && S.active) {
     if (ex.type === 'cardio') { S.active.elliptical.enabled = true; }
     else S.active.exercises.push({ exId: ex.id, rest: ex.type === 'time' ? 45 : S.prefs.rest, note: '', sets: planSets(ex, Array.from({ length: 3 }, () => ex.type === 'time' ? { sec: 30 } : ex.type === 'reps' ? { reps: 12 } : { kg: S.equipment.minKg, reps: 12 })) });
@@ -307,19 +307,19 @@ function startWorkout(opts = {}) {
     return confirmSheet('Ya hay una sesión en curso', `«${esc(S.active.title)}» sigue abierta. ¿Quieres continuarla o descartarla y empezar otra?`, 'Descartar y empezar nueva', () => { S.active = null; startWorkout(opts); }, true);
   }
   const wd = new Date().getDay();
-  let title = 'Entreno libre', exercises = [], ell = newElliptical(false), plan = null, routineDay = null;
+  let title = 'Entreno libre', exercises = [], ell = newElliptical(false), planIdx = null, ellTarget = S.equipment.ellipticalTarget;
   if (opts.ellipticalOnly) { title = 'Elíptica'; ell = newElliptical(true); }
   else if (opts.fromSession) {
     const s = opts.fromSession; title = s.title;
     exercises = s.exercises.map(e => ({ exId: e.exId, rest: e.rest || S.prefs.rest, note: '', sets: e.sets.map(st => ({ kg: st.kg, reps: st.reps, sec: st.sec, done: false })) }));
     ell = newElliptical(!!s.elliptical);
-    routineDay = s.routineDay ?? null;
-  } else if (!opts.empty && opts.day !== undefined) {
-    const r = S.routine[opts.day]; routineDay = opts.day; title = r.title;
-    exercises = r.items.map(it => { const ex = exById(it.exId); return ex ? { exId: it.exId, rest: it.rest, note: '', plan: it.sets.map(x => Object.assign({}, x)), sets: planSets(ex, it.sets) } : null; }).filter(Boolean);
+    planIdx = s.planIdx ?? null; if (planIdx !== null) ellTarget = planEllTarget(planIdx);
+  } else if (!opts.empty && opts.plan !== undefined && S.plan.sessions[opts.plan]) {
+    const r = S.plan.sessions[opts.plan]; planIdx = opts.plan; title = r.title; ellTarget = planEllTarget(opts.plan);
+    exercises = r.items.map(it => { const ex = exById(it.exId); return ex ? { exId: it.exId, rest: it.rest, note: '', target: it.target || '', plan: it.sets.map(x => Object.assign({}, x)), sets: planSets(ex, it.sets) } : null; }).filter(Boolean);
     ell = newElliptical(r.elliptical && S.equipment.elliptical);
   }
-  S.active = { id: uid(), start: Date.now(), title, routineDay, exercises, elliptical: ell, note: '', restEnd: 0, restTotal: 0, setTimer: null };
+  S.active = { id: uid(), start: Date.now(), title, planIdx, ellTarget, exercises, elliptical: ell, note: '', restEnd: 0, restTotal: 0, setTimer: null };
   save(true);
   go('workout');
 }
@@ -355,7 +355,7 @@ function exerciseBlock(e, ei) {
   const prev = lastPerformance(e.exId);
   const timed = ex.type === 'time', bw = ex.type === 'reps';
   const doneAll = e.sets.length && e.sets.every(s => s.done);
-  const plan = e.plan && e.plan.length ? (timed ? `${e.plan.length} × ${e.plan[0].sec}s` : bw ? `${e.plan.length} × ${e.plan[0].reps}` : `${e.plan.length} × ${e.plan[0].reps} · ${fmtKg(e.plan[0].kg)} kg`) : '';
+  const plan = e.target ? e.target : e.plan && e.plan.length ? (timed ? `${e.plan.length} × ${e.plan[0].sec}s` : bw ? `${e.plan.length} × ${e.plan[0].reps}` : `${e.plan.length} × ${e.plan[0].reps} · ${fmtKg(e.plan[0].kg)} kg`) : '';
   const st = S.active.setTimer;
   const prevTxt = (i) => { const p = prev && prev.sets[i]; if (!p) return '—'; return timed ? `${p.sec}s` : bw ? `${p.reps}` : `${fmtKg(p.kg)}×${p.reps}`; };
   return `<div class="ex-card ${doneAll ? 'done' : ''}">
@@ -380,12 +380,12 @@ function exerciseBlock(e, ei) {
 
 function ellipticalBlock(e) {
   if (!S.equipment.elliptical) return '';
-  const el = ellElapsed(e), target = S.equipment.ellipticalTarget * 60;
+  const tgtMin = S.active.ellTarget || S.equipment.ellipticalTarget, el = ellElapsed(e), target = tgtMin * 60;
   if (!e.enabled) return `<div class="card row tap" data-a="ellToggle"><div class="stat" style="padding:0;border:0;background:none"><div class="ic" style="margin:0">${ic('elliptical')}</div></div><div class="grow"><b>Elíptica (opcional)</b><div class="small mut">Toca para añadirla a esta sesión</div></div>${ic('plus', 'acc')}</div>`;
   const C = 2 * Math.PI * 88, pct = Math.min(1, el / target);
   return `<div class="card glow"><div class="row"><h3 class="grow" style="margin:0">Elíptica</h3>${e.done ? `<span class="badge ok">${ic('check')} Registrada</span>` : '<span class="badge mut">Opcional</span>'}<button class="iconbtn" data-a="ellToggle" aria-label="Quitar">${ic('x')}</button></div>
     <div class="target-ring"><svg viewBox="0 0 200 200"><circle cx="100" cy="100" r="88" fill="none" stroke="var(--s3)" stroke-width="10"/><circle id="ell-ring" cx="100" cy="100" r="88" fill="none" stroke="var(--acc)" stroke-width="10" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - pct)}" style="filter:drop-shadow(0 0 6px rgba(255,42,68,.8))"/></svg>
-      <div class="in"><div class="stopwatch ${e.running ? 'run' : ''}" data-clock="ell" style="font-size:46px">${fmtDur(el)}</div><div class="small mut">Objetivo ${S.equipment.ellipticalTarget} min</div></div></div>
+      <div class="in"><div class="stopwatch ${e.running ? 'run' : ''}" data-clock="ell" style="font-size:46px">${fmtDur(el)}</div><div class="small mut">Objetivo ${tgtMin} min</div></div></div>
     <div class="row" style="justify-content:center;margin-bottom:14px"><button class="btn sm" data-a="ellReset">${ic('repeat')}</button><button class="btn ${e.running ? '' : 'primary'}" style="min-width:150px" data-a="ellStartStop">${e.running ? ic('pause') + ' Pausar' : ic('play') + (el ? ' Reanudar' : ' Iniciar')}</button></div>
     <div class="grid2"><div class="field"><label>Duración (min)</label><input class="inp" inputmode="decimal" value="${el ? Math.round(el / 6) / 10 : ''}" data-i="ellMin" data-key="ellmin" placeholder="0"></div>
       <div class="field"><label>Nivel resistencia</label><input class="inp" inputmode="numeric" value="${esc(e.level)}" data-i="ellField" data-f="level" data-key="elllv" placeholder="—"></div>
@@ -493,7 +493,7 @@ function doFinish() {
   const e = a.elliptical;
   const sess = {
     id: a.id, start: a.start, end: now, dur: Math.round((now - a.start) / 1000), day: dkey(new Date(a.start)),
-    title: a.title, routineDay: a.routineDay,
+    title: a.title, planIdx: a.planIdx,
     exercises: a.exercises.map(x => ({ exId: x.exId, rest: x.rest, note: x.note || '', sets: x.sets.filter(s => s.done).map(s => { const ex = exById(x.exId); const o = { done: true }; if (!ex || ex.type === 'weight') { o.kg = +s.kg || 0; o.reps = +s.reps || 0; } else if (ex.type === 'reps') o.reps = +s.reps || 0; else o.sec = +s.sec || 0; return o; }) })).filter(x => x.sets.length),
     elliptical: e.enabled && e.sec >= 1 ? { done: true, sec: Math.round(e.sec), distance: e.distance, calories: e.calories, level: e.level, note: e.note } : null,
     note: a.note || '', photoIds: [], prs: []
@@ -568,8 +568,8 @@ function tick() {
   if (e && e.enabled) {
     const el = ellElapsed(e);
     $$('[data-clock="ell"]').forEach(x => x.textContent = fmtDur(el));
-    const ring = $('#ell-ring'); if (ring) { const C = 2 * Math.PI * 88; ring.style.strokeDashoffset = C * (1 - Math.min(1, el / (S.equipment.ellipticalTarget * 60))); }
-    if (e.running && !e._goalHit && el >= S.equipment.ellipticalTarget * 60) { e._goalHit = true; Native.vibrate(500); if (S.prefs.sound) Native.beep(); toast(`¡Objetivo de ${S.equipment.ellipticalTarget} min alcanzado!`, 'trophy'); }
+    const ring = $('#ell-ring'); if (ring) { const C = 2 * Math.PI * 88; ring.style.strokeDashoffset = C * (1 - Math.min(1, el / ((a.ellTarget || S.equipment.ellipticalTarget) * 60))); }
+    const tg = a.ellTarget || S.equipment.ellipticalTarget; if (e.running && !e._goalHit && el >= tg * 60) { e._goalHit = true; Native.vibrate(500); if (S.prefs.sound) Native.beep(); toast(`¡Objetivo de ${tg} min alcanzado!`, 'trophy'); }
   }
   // temporizador de serie por tiempo
   if (a.setTimer) {

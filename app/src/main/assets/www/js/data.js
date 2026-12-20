@@ -1,7 +1,7 @@
 /* KIRA TRAINING — datos base: biblioteca de ejercicios, rutina inicial, frases */
 'use strict';
 
-const GROUPS = ['Pecho', 'Espalda', 'Hombros', 'Bíceps', 'Tríceps', 'Piernas', 'Glúteos', 'Gemelos', 'Abdomen', 'Cardio', 'Movilidad'];
+const GROUPS = ['Pecho', 'Espalda', 'Hombros', 'Bíceps', 'Tríceps', 'Antebrazo', 'Piernas', 'Glúteos', 'Gemelos', 'Abdomen', 'Cardio', 'Movilidad', 'Estiramientos', 'Fútbol'];
 
 /* type: weight (kg+reps) | reps (peso corporal) | time (segundos) | cardio */
 const EXERCISES = [
@@ -346,4 +346,134 @@ const PHRASES = [
   'Haz lo que puedas, con lo que tengas, donde estés.',
   'Nadie se arrepiente de haber entrenado.',
   'Disciplina, constancia y progreso. Kira te acompaña.'
+];
+
+/* ===== Plan de 4 sesiones (diciembre 2026) ===== */
+const st = (id, name, muscles, start, steps, extra = {}) => Object.assign({
+  id, name, group: 'Estiramientos', type: 'time', anim: id, muscles, equipment: ['Esterilla (opcional)'],
+  start, steps, execution: 'Mantén 20–30 s respirando lento. Tensión suave, nunca dolor.',
+  errors: ['Rebotar.', 'Llegar al dolor.', 'Contener la respiración.'],
+  safety: ['Estira con el cuerpo ya caliente.', 'Si duele, reduce la amplitud.']
+}, extra);
+const fb = (id, name, type, start, steps, extra = {}) => Object.assign({
+  id, name, group: 'Fútbol', type, anim: 'football', muscles: ['Técnica', 'Coordinación', 'Piernas'],
+  equipment: ['Balón', 'Pared o conos (según el ejercicio)'], start, steps,
+  execution: 'Calidad antes que velocidad. Usa los dos pies.',
+  errors: ['Mirar siempre al balón.', 'Hacerlo deprisa y sin control.'],
+  safety: ['Hazlo únicamente en una zona segura y autorizada.', 'Calienta antes y para si notas dolor.']
+}, extra);
+
+EXERCISES.push(
+  { id: 'warmup_ell', name: 'Calentamiento en elíptica', group: 'Cardio', type: 'time', anim: 'elliptical',
+    muscles: ['Piernas', 'Sistema cardiovascular'], equipment: ['Máquina elíptica'],
+    start: 'Sube a la elíptica con resistencia baja.', steps: ['Ritmo suave durante 5 minutos.', 'Respira cómodo: deberías poder hablar sin esfuerzo.', 'Ve subiendo un poco el ritmo el último minuto.'],
+    execution: 'Intensidad baja. Solo es para calentar.', errors: ['Empezar fuerte.'], safety: ['Sube y baja de la máquina con la máquina parada.'] },
+  { id: 'mobility_legs', name: 'Movilidad de cadera, rodillas y tobillos', group: 'Movilidad', type: 'time', anim: 'st_adductor',
+    muscles: ['Cadera', 'Rodillas', 'Tobillos'], equipment: ['Ninguno'], start: 'De pie, con espacio alrededor.',
+    steps: ['Círculos de cadera: 10 por lado.', 'Balanceos de pierna adelante-atrás: 10 por pierna.', 'Flexión suave de rodillas: 10.', 'Círculos de tobillo: 10 por pie.'],
+    execution: '3 minutos con movimientos amplios y controlados.', errors: ['Ir con prisa.'], safety: ['Sin dolor.'] },
+  { id: 'mobility_shoulders', name: 'Movilidad de hombros y brazos', group: 'Movilidad', type: 'time', anim: 'mobility',
+    muscles: ['Hombros', 'Codos', 'Muñecas'], equipment: ['Ninguno'], start: 'De pie, brazos relajados.',
+    steps: ['Círculos de brazos pequeños a grandes: 10 adelante y 10 atrás.', 'Rotaciones de hombros: 10.', 'Abrir y cerrar brazos (abrazo): 10.', 'Círculos de muñecas: 10.'],
+    execution: '2–3 minutos.', errors: ['Movimientos bruscos.'], safety: ['Sin dolor.'] },
+  { id: 'reverse_lunge', name: 'Zancada hacia atrás', group: 'Piernas', type: 'weight', anim: 'lunge',
+    muscles: ['Cuádriceps', 'Glúteos', 'Isquiotibiales'], equipment: ['2 mancuernas'],
+    start: 'De pie, pies a la anchura de la cadera, una mancuerna en cada mano.',
+    steps: ['Da un paso largo hacia atrás con una pierna.', 'Baja hasta que la rodilla de atrás casi toque el suelo.', 'La rodilla delantera queda sobre el tobillo.', 'Empuja con el pie delantero para volver.', 'Haz todas las repeticiones de una pierna y cambia.'],
+    execution: 'Más suave para la rodilla que la zancada hacia delante. Registra las repeticiones por pierna.',
+    errors: ['Inclinar el torso hacia delante.', 'Rodilla delantera hacia dentro.'], safety: ['Sin peso si pierdes el equilibrio.'] },
+  { id: 'incline_press', name: 'Press inclinado con mancuernas', group: 'Pecho', type: 'weight', anim: 'incline_press',
+    muscles: ['Pectoral superior', 'Deltoides anterior', 'Tríceps'], equipment: ['2 mancuernas', 'Banco inclinado o respaldo firme'],
+    start: 'Recostado sobre un respaldo inclinado (30–45°), pies en el suelo, mancuernas a la altura del pecho.',
+    steps: ['Junta los omóplatos contra el respaldo.', 'Empuja las mancuernas hacia arriba y un poco hacia dentro.', 'Estira los brazos sin bloquear de golpe.', 'Baja controlando hasta el pecho.'],
+    execution: 'Sube en 1 s, baja en 2–3 s.', errors: ['Arquear mucho la espalda.', 'Abrir los codos a 90°.'],
+    safety: ['El respaldo debe ser estable. Sin banco, hazlo en el suelo con la espalda sobre cojines firmes.'] },
+  { id: 'lying_tri_ext', name: 'Extensión de tríceps tumbado', group: 'Tríceps', type: 'weight', anim: 'lying_tri',
+    muscles: ['Tríceps'], equipment: ['2 mancuernas', 'Esterilla o banco'],
+    start: 'Boca arriba, brazos estirados hacia el techo, palmas enfrentadas.',
+    steps: ['Mantén los brazos quietos apuntando al techo.', 'Dobla los codos bajando las mancuernas junto a la cabeza.', 'Estira los codos para volver arriba.'],
+    execution: 'Solo se mueven los antebrazos.', errors: ['Abrir los codos.', 'Mover los brazos.'],
+    safety: ['Peso ligero: las mancuernas pasan junto a tu cabeza.'] },
+  { id: 'seated_shoulder_press', name: 'Press de hombros sentado', group: 'Hombros', type: 'weight', anim: 'shoulder_press',
+    muscles: ['Deltoides', 'Tríceps'], equipment: ['2 mancuernas', 'Silla o banco con respaldo'],
+    start: 'Sentado con la espalda apoyada, mancuernas a la altura de los hombros.',
+    steps: ['Activa el abdomen.', 'Empuja las mancuernas hacia arriba.', 'Baja controlando hasta las orejas.'],
+    execution: 'Espalda pegada al respaldo durante toda la serie.', errors: ['Arquear la lumbar.', 'Bajar poco.'], safety: ['Silla estable.'] },
+  { id: 'wrist_curl', name: 'Flexión de muñeca', group: 'Antebrazo', type: 'weight', anim: 'wrist',
+    muscles: ['Flexores del antebrazo'], equipment: ['1 mancuerna ligera', 'Silla'],
+    start: 'Sentado, antebrazo apoyado en el muslo, palma hacia arriba y la muñeca fuera de la rodilla.',
+    steps: ['Deja bajar la mancuerna doblando la muñeca.', 'Sube la mancuerna flexionando la muñeca.', 'Aprieta arriba 1 s.'],
+    execution: 'Solo se mueve la muñeca.', errors: ['Levantar el antebrazo.', 'Usar mucho peso.'], safety: ['Peso muy ligero (3 kg es suficiente).'] },
+  { id: 'wrist_ext', name: 'Extensión de muñeca', group: 'Antebrazo', type: 'weight', anim: 'wrist',
+    muscles: ['Extensores del antebrazo'], equipment: ['1 mancuerna ligera', 'Silla'],
+    start: 'Sentado, antebrazo apoyado en el muslo, palma hacia abajo.',
+    steps: ['Sube el dorso de la mano llevando la mancuerna hacia arriba.', 'Baja despacio.'],
+    execution: 'Recorrido corto y lento.', errors: ['Mover el codo.'], safety: ['Muy poco peso: es un músculo pequeño.'] },
+
+  st('st_quad', 'Estiramiento de cuádriceps', ['Cuádriceps', 'Flexores de cadera'], 'De pie, apóyate en una pared si lo necesitas.', ['Dobla una rodilla y coge el pie por detrás.', 'Acerca el talón al glúteo.', 'Rodillas juntas y cadera hacia delante.', 'Cambia de pierna.']),
+  st('st_ham', 'Estiramiento de isquiotibiales', ['Isquiotibiales', 'Gemelos'], 'De pie, una pierna adelantada con el talón apoyado y la punta hacia arriba.', ['Lleva la cadera atrás con la espalda recta.', 'Inclínate hasta notar tensión detrás del muslo.', 'Cambia de pierna.']),
+  st('st_hipflex', 'Estiramiento de flexores de cadera', ['Psoas', 'Recto femoral'], 'Posición de zancada con la rodilla de atrás apoyada (usa un cojín).', ['Aprieta el glúteo de la pierna de atrás.', 'Lleva la cadera suavemente hacia delante.', 'Torso recto.', 'Cambia de lado.']),
+  st('st_glute', 'Estiramiento de glúteos', ['Glúteo mayor', 'Piramidal'], 'Boca arriba, rodillas flexionadas.', ['Cruza un tobillo sobre la rodilla contraria (figura 4).', 'Lleva la pierna de apoyo hacia el pecho.', 'Cambia de lado.']),
+  st('st_calf', 'Estiramiento de gemelos', ['Gemelos', 'Sóleo'], 'De pie frente a una pared, manos apoyadas.', ['Lleva una pierna atrás con el talón en el suelo.', 'Rodilla de atrás estirada.', 'Inclínate hacia la pared.', 'Cambia de pierna.'], { equipment: ['Pared'] }),
+  st('st_adductor', 'Estiramiento de aductores', ['Aductores'], 'De pie con las piernas bien abiertas.', ['Flexiona una rodilla desplazando el peso a ese lado.', 'La otra pierna queda estirada.', 'Alterna lados suavemente.']),
+  st('st_butterfly', 'Estiramiento de mariposa', ['Aductores', 'Cadera'], 'Sentado en el suelo, plantas de los pies juntas.', ['Coge los pies con las manos.', 'Espalda recta.', 'Deja caer las rodillas hacia el suelo sin forzar.']),
+  st('st_chest', 'Estiramiento de pecho', ['Pectoral', 'Deltoides anterior'], 'De pie junto al marco de una puerta.', ['Apoya el antebrazo en el marco a la altura del hombro.', 'Gira el cuerpo hacia el lado contrario.', 'Nota el estiramiento en el pecho.'], { equipment: ['Marco de puerta o pared'] }),
+  st('st_triceps', 'Estiramiento de tríceps', ['Tríceps'], 'De pie o sentado, espalda recta.', ['Lleva una mano detrás de la cabeza, codo hacia el techo.', 'Con la otra mano empuja suavemente el codo.', 'Cambia de brazo.']),
+  st('st_shoulder', 'Estiramiento de hombros', ['Deltoides posterior', 'Manguito rotador'], 'De pie, hombros relajados.', ['Cruza un brazo estirado por delante del pecho.', 'Sujétalo con el otro brazo por encima del codo.', 'Cambia de brazo.']),
+  st('st_upperback', 'Estiramiento de espalda alta', ['Romboides', 'Trapecio', 'Dorsal'], 'De pie, pies a la anchura de la cadera.', ['Entrelaza las manos delante del pecho.', 'Empuja las manos hacia delante redondeando la espalda alta.', 'Mete un poco la barbilla.']),
+  st('st_biceps', 'Estiramiento de bíceps', ['Bíceps', 'Pecho'], 'De pie, de espaldas a una pared o mesa.', ['Lleva los brazos estirados hacia atrás.', 'Palmas hacia abajo.', 'Abre el pecho suavemente.']),
+  st('st_forearm', 'Estiramiento de antebrazos', ['Flexores y extensores del antebrazo'], 'De pie, un brazo estirado al frente.', ['Palma hacia arriba: tira de los dedos hacia ti con la otra mano.', 'Luego palma hacia abajo: empuja el dorso de la mano.', 'Cambia de brazo.']),
+
+  fb('fb_warmup', 'Calentamiento con balón', 'time', 'Con balón, en un espacio amplio.', ['Conducción suave con ambos pies.', 'Toques con el interior.', 'Toques con el exterior.', 'Cambios de dirección suaves.', 'Conducción levantando la cabeza.'], { execution: '8–10 minutos a ritmo suave, cada vez más vivo.' }),
+  fb('fb_wall_control', 'Pase a la pared y control orientado', 'reps', 'A 3–5 m de una pared.', ['Pasa el balón a la pared.', 'Recibe orientando el control hacia un lado (no lo pares en seco).', 'El primer toque deja el balón listo para jugar.']),
+  fb('fb_control_sides', 'Control hacia derecha e izquierda', 'reps', 'Frente a una pared o compañero.', ['Recibe y controla hacia la derecha.', 'Siguiente balón: controla hacia la izquierda.', 'Abre el cuerpo (perfil) antes de recibir.'], { execution: 'Registra las repeticiones por lado.' }),
+  fb('fb_wall_pass', 'Pase a la pared y control', 'reps', 'A 4–6 m de una pared.', ['Pase con el interior.', 'Control con el pie contrario.', 'Haz las repeticiones con un pie y luego con el otro.'], { execution: 'Registra las repeticiones por pie.' }),
+  fb('fb_cones_pass', 'Pases entre dos conos', 'reps', 'Coloca dos conos como una portería pequeña a 6–8 m.', ['Pasa el balón entre los conos.', 'Recoge y repite.', 'Alterna pies.'], { equipment: ['Balón', '2 conos (o botellas)'] }),
+  fb('fb_zigzag', 'Zigzag entre 5 conos', 'reps', 'Cinco conos en línea separados 1–1,5 m.', ['Conduce en zigzag con interior y exterior.', 'Balón pegado al pie.', 'Vuelve conduciendo rápido en línea recta.'], { execution: 'Cada recorrido cuenta como 1 repetición.', equipment: ['Balón', '5 conos'] }),
+  fb('fb_triangle', 'Cambios de dirección en triángulo', 'time', 'Tres conos en triángulo a 4–5 m.', ['Conduce de cono a cono.', 'En cada cono cambia de dirección con un toque.', 'Cambia el sentido en cada serie.'], { equipment: ['Balón', '3 conos'] }),
+  fb('fb_vision', 'Visión de juego: mirar antes de recibir', 'reps', 'Con pared o compañero.', ['Antes de recibir, mira por encima del hombro.', 'Elige un objetivo (cono o zona).', 'Controla orientando el balón hacia ese objetivo.']),
+  fb('fb_shooting', 'Tiros de precisión', 'reps', 'Frente a una portería o zona de tiro segura.', ['Tira con el interior del pie buscando precisión, no potencia.', 'Alterna ambos pies.'], { execution: 'Registra los tiros de cada serie alternando pies.' })
+);
+
+const PLAN_NOTES = [
+  'Calienta 5–8 minutos antes de cada sesión.',
+  'Descansa 60–90 segundos entre series.',
+  'Descansa 90–120 segundos al cambiar de ejercicio.',
+  'Utiliza cargas cómodas y mantén una técnica correcta.',
+  'Los estiramientos deben ser suaves, sin rebotes ni dolor.',
+  'Si notas dolor o fatiga excesiva, detén el ejercicio.',
+  'Completa las sesiones en orden, dejando días de recuperación cuando los necesites. No es obligatorio entrenar cuatro días seguidos.',
+  'Tras un fútbol intenso, deja suficiente recuperación antes de la siguiente sesión de piernas. Si estás cansado, reduce el volumen o descansa.'
+];
+
+/* [ejercicio, series, kg, reps|segundos, texto previsto, descanso] */
+const DEFAULT_PLAN = [
+  { title: 'Piernas + cardio', sub: 'Sesión 1 · piernas, estiramientos y 20 min de elíptica', elliptical: true, ellTarget: 20, items: [
+    ['warmup_ell', 1, 0, 300, '5 min suave', 30], ['mobility_legs', 1, 0, 180, '3 min', 30],
+    ['goblet', 2, 8, 12, '2 × 10–12'], ['reverse_lunge', 2, 5, 8, '2 × 8 por pierna'], ['glute_bridge', 2, 6, 12, '2 × 12'],
+    ['rdl', 2, 8, 10, '2 × 10'], ['calf', 2, 8, 15, '2 × 12–15'],
+    ['st_quad', 2, 0, 30, '25–30 s por pierna', 10], ['st_ham', 2, 0, 30, '25–30 s por pierna', 10], ['st_hipflex', 2, 0, 30, '25–30 s por pierna', 10],
+    ['st_glute', 2, 0, 30, '25–30 s por pierna', 10], ['st_calf', 2, 0, 30, '25–30 s por pierna', 10], ['st_adductor', 1, 0, 30, '25–30 s', 10]] },
+  { title: 'Fútbol + estiramientos', sub: 'Sesión 2 · técnica con balón, 60–75 min', elliptical: false, ellTarget: 20, items: [
+    ['fb_warmup', 1, 0, 540, '8–10 min', 30],
+    ['fb_wall_control', 3, 0, 8, '3 × 8', 45], ['fb_control_sides', 2, 0, 6, '2 × 6 por lado', 45],
+    ['fb_wall_pass', 3, 0, 12, '3 × 12 por pie', 45], ['fb_cones_pass', 3, 0, 8, '3 × 8', 45],
+    ['fb_zigzag', 1, 0, 4, '4 recorridos', 60], ['fb_triangle', 3, 0, 45, '3 × 45 s', 45],
+    ['fb_vision', 3, 0, 6, '3 × 6', 45], ['fb_shooting', 2, 0, 5, '2 × 5 alternando pies', 60],
+    ['st_butterfly', 1, 0, 30, '20–30 s', 10], ['st_hipflex', 2, 0, 30, '20–30 s por pierna', 10], ['st_quad', 2, 0, 30, '20–30 s por pierna', 10],
+    ['st_ham', 2, 0, 30, '20–30 s por pierna', 10], ['st_calf', 2, 0, 30, '20–30 s por pierna', 10], ['st_glute', 2, 0, 30, '20–30 s por pierna', 10]] },
+  { title: 'Pecho + tríceps + hombros', sub: 'Sesión 3 · con 20 min de elíptica', elliptical: true, ellTarget: 20, items: [
+    ['warmup_ell', 1, 0, 300, '5 min suave', 30], ['mobility_shoulders', 1, 0, 150, '2–3 min', 30],
+    ['floor_press', 2, 5, 10, '2 × 10'], ['incline_press', 2, 5, 10, '2 × 10'],
+    ['lying_tri_ext', 2, 4, 10, '2 × 10'], ['tri_ext', 2, 4, 10, '2 × 10 · mancuerna ligera'],
+    ['seated_shoulder_press', 2, 5, 10, '2 × 10'], ['lateral', 2, 3, 12, '2 × 12'],
+    ['st_chest', 1, 0, 30, '20–30 s', 10], ['st_triceps', 2, 0, 30, '20–30 s por brazo', 10], ['st_shoulder', 2, 0, 30, '20–30 s por brazo', 10], ['st_upperback', 1, 0, 30, '20–30 s', 10]] },
+  { title: 'Espalda + hombros + brazos', sub: 'Sesión 4 · espalda, hombros, bíceps, antebrazo y 20 min de elíptica', elliptical: true, ellTarget: 20, items: [
+    ['warmup_ell', 1, 0, 300, '5 min suave', 30], ['mobility_shoulders', 1, 0, 150, '2–3 min', 30],
+    ['one_arm_row', 2, 7, 10, '2 × 10 por brazo'], ['bent_row', 2, 6, 10, '2 × 10'],
+    ['lateral', 2, 3, 12, '2 × 12'], ['reverse_fly', 2, 3, 10, '2 × 10 · ligeras'],
+    ['curl', 2, 5, 12, '2 × 10–12'], ['hammer', 2, 5, 10, '2 × 10'],
+    ['wrist_curl', 2, 3, 12, '2 × 12 · ligera'], ['wrist_ext', 2, 3, 12, '2 × 12 · ligera'],
+    ['st_upperback', 1, 0, 30, '20–30 s', 10], ['st_biceps', 2, 0, 30, '20–30 s por brazo', 10], ['st_forearm', 2, 0, 30, '20–30 s por brazo', 10],
+    ['st_shoulder', 2, 0, 30, '20–30 s por brazo', 10], ['st_chest', 1, 0, 30, '20–30 s', 10]] }
 ];

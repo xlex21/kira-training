@@ -104,6 +104,36 @@ const Figure = (() => {
         };
       } }
   };
+
+  /* --- plan de 4 sesiones --- */
+  const HOLD = (base, ext, ext2) => ({ A: o(base, ext), B: o(base, Object.assign({}, ext, ext2 || { hy: (ext.hy ?? base.hy) + 1.5 })) });
+  const NOIK1 = { f1x: undefined, f1y: undefined };
+  Object.assign(ANIMS, {
+    incline_press: { view: 'side', props: ['incline'], db: 'end', hl: ['a1u', 'torso'],
+      A: { hx: 142, hy: 150, t: -122, f1x: 182, f1y: 180, f2x: 178, f2y: 180, kd: 'u', ft1: 90, ft2: 90, a1u: 62, a1f: 162, a2u: 58, a2f: 160 },
+      B: { hx: 142, hy: 150, t: -122, f1x: 182, f1y: 180, f2x: 178, f2y: 180, kd: 'u', ft1: 90, ft2: 90, a1u: 150, a1f: 152, a2u: 148, a2f: 150 } },
+    lying_tri: { view: 'side', props: ['mat'], db: 'end', hl: ['a1f'],
+      A: o(LIE, { a1u: 172, a1f: 178, a2u: 170, a2f: 176 }), B: o(LIE, { a1u: 168, a1f: 252, a2u: 166, a2f: 250 }) },
+    wrist: { view: 'side', props: ['chair'], db: 'end', hl: ['a1f'],
+      A: { hx: 112, hy: 140, t: 176, l1t: 90, l1s: 2, l2t: 88, l2s: 0, ft1: 90, ft2: 90, a1u: 30, a1f: 92, a2u: 26, a2f: 92, wy: 7 },
+      B: { hx: 112, hy: 140, t: 176, l1t: 90, l1s: 2, l2t: 88, l2s: 0, ft1: 90, ft2: 90, a1u: 30, a1f: 92, a2u: 26, a2f: 92, wy: -7 } },
+    football: { view: 'side', props: ['ball'], dur: 1400, hl: ['l1t', 'l1s'],
+      A: o(STAND, Object.assign({}, NOIK1, { l1t: -28, l1s: -60, ft1: 30, a1u: 25, a1f: 60, a2u: -25, a2f: 10, t: 176 })),
+      B: o(STAND, Object.assign({}, NOIK1, { l1t: 45, l1s: 60, ft1: 120, a1u: -25, a1f: 10, a2u: 30, a2f: 70, t: 172 })) },
+    st_quad: Object.assign({ view: 'side', hold: true, hl: ['l1t'] }, HOLD(STAND, Object.assign({}, NOIK1, { l1t: -24, l1s: 150, ft1: 230, a1u: -34, a1f: 10 }))),
+    st_ham: Object.assign({ view: 'side', hold: true, hl: ['l1t', 'l1s'] }, HOLD(STAND, { hx: 110, hy: 106, t: 128, f1x: 152, f1y: 180, f2x: 104, f2y: 180, ft1: 150, a1u: 40, a1f: 36, a2u: 36, a2f: 32 }, { t: 124 })),
+    st_hipflex: Object.assign({ view: 'side', props: ['mat'], hold: true, hl: ['l2t'] }, HOLD(STAND, { hx: 116, hy: 150, t: 186, f1x: 152, f1y: 180, f2x: 66, f2y: 176, ft2: 0, a1u: 20, a1f: 60, a2u: 14, a2f: 60 })),
+    st_glute: Object.assign({ view: 'side', props: ['mat'], hold: true, hl: ['l1t'] }, HOLD(LIE, Object.assign({}, NOIK1, { l1t: 205, l1s: 125, ft1: 200, a1u: 150, a1f: 110, a2u: 146, a2f: 108 }))),
+    st_calf: Object.assign({ view: 'side', props: ['wall'], hold: true, hl: ['l2s'] }, HOLD(STAND, { hx: 128, hy: 104, t: 160, f1x: 150, f1y: 180, f2x: 88, f2y: 180, a1u: 118, a1f: 100, a2u: 116, a2f: 98 }, { t: 157 })),
+    st_adductor: Object.assign({ view: 'front', hold: true, hl: ['lt'] }, HOLD(FSTAND, { hy: 126, lt: 40, ls: 6, ua: 24, fa: 10 })),
+    st_butterfly: Object.assign({ view: 'front', hold: true, hl: ['lt'] }, HOLD(FSTAND, { hy: 168, lt: 72, ls: -62, sleg: .75, ua: 18, fa: -14, t: 180 }, { t: 176 })),
+    st_chest: Object.assign({ view: 'side', props: ['frame'], hold: true, hl: ['torso', 'a1u'] }, HOLD(STAND, { a1u: -92, a1f: -150, a2u: 2, a2f: 0 })),
+    st_triceps: Object.assign({ view: 'side', hold: true, hl: ['a1u'] }, HOLD(STAND, { a1u: 172, a1f: 328, a2u: 150, a2f: 210 })),
+    st_shoulder: Object.assign({ view: 'front', hold: true, hl: ['ua'] }, HOLD(FSTAND, { ua: -70, fa: -84, ua2: 30, fa2: -100 })),
+    st_upperback: Object.assign({ view: 'side', hold: true, hl: ['torso'] }, HOLD(STAND, { t: 168, a1u: 98, a1f: 96, a2u: 96, a2f: 94 }, { t: 165 })),
+    st_biceps: Object.assign({ view: 'side', hold: true, hl: ['a1u', 'a1f'] }, HOLD(STAND, { t: 182, a1u: -38, a1f: -42, a2u: -34, a2f: -38 })),
+    st_forearm: Object.assign({ view: 'side', hold: true, hl: ['a1f'] }, HOLD(STAND, { a1u: 90, a1f: 90, a2u: 50, a2f: 110 }))
+  });
   ANIMS.db_row = ANIMS.bent_row;
 
   /* ---------- render ---------- */
@@ -132,6 +162,11 @@ const Figure = (() => {
       if (p === 'mat') s += `<rect x="30" y="${G - 3}" width="190" height="4" rx="2" fill="#ff2a44" opacity=".35"/>`;
       if (p === 'matTop') s += `<rect x="72" y="40" width="96" height="150" rx="10" fill="#ff2a44" opacity=".08" stroke="#ff2a44" stroke-opacity=".25"/>`;
       if (p === 'bench') s += `<rect x="134" y="155" width="56" height="7" rx="3" fill="#3a3a44"/><rect x="140" y="162" width="5" height="22" fill="#2a2a32"/><rect x="179" y="162" width="5" height="22" fill="#2a2a32"/>`;
+      if (p === 'incline') s += `<path d="M150,160 L86,118 L80,126 L146,170 Z" fill="#3a3a44"/><rect x="132" y="160" width="24" height="7" rx="3" fill="#3a3a44"/><rect x="141" y="167" width="5" height="${G - 167}" fill="#2a2a32"/>`;
+      if (p === 'chair') s += `<rect x="92" y="138" width="34" height="7" rx="3" fill="#3a3a44"/><rect x="95" y="145" width="5" height="${G - 145}" fill="#2a2a32"/><rect x="119" y="145" width="5" height="${G - 145}" fill="#2a2a32"/><rect x="88" y="86" width="6" height="58" rx="3" fill="#3a3a44"/>`;
+      if (p === 'frame') s += `<rect x="80" y="20" width="8" height="${G - 20}" fill="#2a2a32"/>`;
+      if (p === 'wall') s += `<rect x="196" y="20" width="10" height="${G - 20}" fill="#2a2a32"/>`;
+      if (p === 'ball') s += `<g transform="translate(176,${G - 9})"><circle r="9" fill="#f2f2f5"/><path d="M0,-4 L3.8,-1.2 L2.4,3.2 L-2.4,3.2 L-3.8,-1.2Z" fill="#15151a"/><path d="M0,-4V-9M3.8,-1.2 8.6,-2.8M2.4,3.2 5.2,7.3M-2.4,3.2 -5.2,7.3M-3.8,-1.2 -8.6,-2.8" stroke="#15151a" stroke-width="1"/></g>`;
       if (p === 'elliptical') s += `<g opacity=".9"><path d="M84,${G} L196,${G}" stroke="#3a3a44" stroke-width="6" stroke-linecap="round"/><path d="M180,${G} L160,40" stroke="#4a4a55" stroke-width="7" stroke-linecap="round"/><rect x="150" y="30" width="26" height="14" rx="4" fill="#24242b" stroke="#ff2a44" stroke-opacity=".7"/><circle cx="118" cy="164" r="20" fill="none" stroke="#33333c" stroke-width="3"/><path d="M118,164 L118,${G}" stroke="#3a3a44" stroke-width="4"/></g>`;
     }
     return s;
@@ -172,7 +207,7 @@ const Figure = (() => {
     s += seg(hip, k1, 11, C('l1t')) + seg(k1, a1, 9, C('l1s')) + seg(a1, t1, 5.5, C('l1s'));
     if (def.db === 'goblet') s += `<g>${dumbbell(add(h1, [3, -2]), 0, 'bar')}</g>`;
     s += seg(sh, e1, 9, C('a1u')) + seg(e1, h1, 8, C('a1f'));
-    if (def.db === 'end' || def.db === 'end1') s += dumbbell(h1, fa1, 'end');
+    if (def.db === 'end' || def.db === 'end1') { if (q.wy !== undefined) { const w = add(h1, [4, q.wy]); s += seg(h1, w, 5, C('a1f')) + dumbbell(w, fa1, 'end'); } else s += dumbbell(h1, fa1, 'end'); }
     if (def.db === 'bar') s += dumbbell(h1, fa1, 'bar');
     if (def.db === 'overhead') s += dumbbell(add(h1, dir(fa1, 6)), fa1 + 90, 'bar');
     if (def.db === 'hip') s += dumbbell(add(hip, [0, -9]), 90, 'end');

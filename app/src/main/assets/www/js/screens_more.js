@@ -43,18 +43,18 @@ function calendarView() {
   const st = streakInfo();
   return `<div class="card"><div class="row" style="margin-bottom:12px"><button class="iconbtn" data-a="calNav" data-d="-1">${ic('back')}</button><div class="grow center h" style="font-size:22px">${MONTHS[m]} ${y}</div><button class="iconbtn" data-a="calNav" data-d="1">${ic('chev')}</button></div>
     <div class="cal">${['L', 'M', 'X', 'J', 'V', 'S', 'D'].map(x => `<div class="dh">${x}</div>`).join('')}${cells}</div>
-    <div class="legend"><span><i style="background:var(--acc)"></i>Entrenado</span><span><i style="border:1px dashed var(--mut)"></i>Descanso</span><span><i style="background:rgba(255,181,71,.5)"></i>Ausencia justificada</span><span><i style="background:var(--s2)"></i>Sin actividad</span></div></div>
+    <div class="legend"><span><i style="background:var(--acc)"></i>Entrenado</span><span><i style="border:1px dashed var(--mut)"></i>Descanso planificado</span><span><i style="background:rgba(255,181,71,.5)"></i>Ausencia justificada</span><span><i style="background:var(--s2)"></i>Sin actividad</span></div></div>
     <div class="grid3"><div class="stat"><div class="v">${act}</div><div class="l">Días entrenados</div></div><div class="stat"><div class="v">${rest}</div><div class="l">Descansos</div></div><div class="stat"><div class="v">${abs}</div><div class="l">Ausencias</div></div></div>
-    <div class="card row" style="margin-top:12px">${ic('flame', 'acc')}<div class="grow"><b>Racha actual: ${st.current}</b><div class="small mut">Mejor racha histórica: ${st.best} · los descansos programados no rompen la racha</div></div></div>`;
+    <div class="card row" style="margin-top:12px">${ic('flame', 'acc')}<div class="grow"><b>Racha actual: ${st.current}</b><div class="small mut">Mejor racha histórica: ${st.best} · hasta 2 días seguidos de recuperación no rompen la racha</div></div></div>`;
 }
 ACTIONS.calNav = (el) => { const b = sessUI.month ? new Date(sessUI.month) : new Date(); b.setDate(1); b.setMonth(b.getMonth() + +el.dataset.d); sessUI.month = b.getTime(); refresh(); };
 ACTIONS.calDay = (el) => {
-  const k = el.dataset.k, d = parseKey(k), ss = sessionsOn(k), ab = absenceOn(k), r = S.routine[d.getDay()], today = dkey();
+  const k = el.dataset.k, d = parseKey(k), ss = sessionsOn(k), ab = absenceOn(k), today = dkey();
   const reason = ab ? ABSENCE_REASONS.find(x => x.id === ab.reason) : null;
   openSheet(`<h2>${fmtDate(d.getTime())}</h2>
     ${ss.map(s => sessionCard(s)).join('')}
     ${ab ? `<div class="card" style="border-color:rgba(255,181,71,.4)"><div class="row">${ic(reason ? reason.icon : 'note', 'acc')}<div class="grow"><b>${esc(reason ? reason.label : 'Ausencia')}</b>${ab.note ? `<div class="small tx2">${esc(ab.note)}</div>` : ''}</div><button class="iconbtn" data-a="editAbsence" data-id="${ab.id}">${ic('edit')}</button></div></div>` : ''}
-    ${!ss.length && !ab ? `<div class="small mut" style="margin-bottom:12px">${k > today ? `Previsto: <b class="tx2">${esc(r.title)}</b>` : r.rest ? 'Día de descanso programado.' : 'Sin actividad registrada.'}</div>` : ''}
+    ${!ss.length && !ab ? `<div class="small mut" style="margin-bottom:12px">${k > today ? 'Día futuro.' : 'Sin actividad: día de recuperación.'}</div>` : ''}
     ${k <= today && !ab ? `<button class="btn block ghost" data-a="newAbsence" data-k="${k}">${ic('note')} Registrar ausencia</button>` : ''}`);
 };
 
@@ -297,11 +297,10 @@ SCREENS.notifications = {
     const row = (k, icon, title, sub, extra = '') => `<div class="card"><div class="setting" style="border:0;padding-top:0"><div class="ic">${ic(icon)}</div><div class="grow"><b>${title}</b><span>${sub}</span></div>${toggle(n[k].on, `data-i="nOn" data-k="${k}"`)}</div>
       ${n[k].on && n[k].time !== undefined ? `<div class="row" style="gap:8px">${extra}<input type="time" class="inp" style="width:140px;margin-left:auto" value="${n[k].time}" data-i="nTime" data-k="${k}"></div>` : ''}</div>`;
     const daySel = (k) => `<select class="inp" style="width:auto;flex:1" data-i="nDay" data-k="${k}">${WEEK_ORDER.map(d => `<option value="${d}" ${+n[k].day === d ? 'selected' : ''}>${DAY_NAMES[d]}</option>`).join('')}</select>`;
-    return topbar('Notificaciones', 'Locales · respetan tus días de descanso') + `
+    return topbar('Notificaciones', 'Locales · siguen tu plan en orden') + `
       ${!perm ? `<div class="card glow"><b>Permiso desactivado</b><div class="small tx2" style="margin:4px 0 10px">Android no permite a KIRA mostrar notificaciones.</div><button class="btn sm primary" data-a="nPerm">Activar notificaciones</button></div>` : ''}
       ${perm && !exact ? `<div class="card"><b>Alarmas exactas</b><div class="small tx2" style="margin:4px 0 10px">Sin este permiso, Android puede retrasar los avisos unos minutos.</div><button class="btn sm" data-a="nExact">Permitir alarmas exactas</button></div>` : ''}
-      ${row('morning', 'bell', 'Buenos días', 'Qué toca hoy. Ej.: «Hoy toca espalda y bíceps»')}
-      ${n.morning.on ? `<div class="card" style="margin-top:-6px"><div class="setting" style="border:0;padding:0"><div class="grow"><b class="small">Avisar también en días de descanso</b></div>${toggle(n.morning.restDays, 'data-i="nRest"')}</div></div>` : ''}
+      ${row('morning', 'bell', 'Buenos días', 'Qué sesión toca. No avisa si ya entrenaste')}
       ${row('reminder', 'dumbbell', 'Recordatorio de entrenamiento', 'Solo si aún no has entrenado ese día')}
       ${S.equipment.elliptical ? row('elliptical', 'elliptical', 'Recordatorio de elíptica', 'Días con elíptica activada, si aún no la has hecho') : ''}
       ${row('weekly', 'chart', 'Resumen semanal', 'Tus datos reales de la semana', daySel('weekly'))}
@@ -317,8 +316,8 @@ INPUTS.nRest = (el) => { S.notif.morning.restDays = el.checked; save(true); };
 ACTIONS.nPerm = () => { Native.requestNotifications(); setTimeout(refresh, 1500); };
 ACTIONS.nExact = () => Native.openExactAlarmSettings();
 ACTIONS.nTest = () => {
-  const r = S.routine[new Date().getDay()];
-  Native.notifyNow('KIRA TRAINING', r.rest ? 'Prueba: hoy es día de descanso. Kira también descansa.' : `Prueba: ¡Buenos días${S.profile.name ? ', ' + S.profile.name : ''}! Kira te espera. Hoy toca ${r.title.toLowerCase()}.`);
+  const i = planNextIndex(), r = S.plan.sessions[i];
+  Native.notifyNow('KIRA TRAINING', `Prueba: ¡Buenos días${S.profile.name ? ', ' + S.profile.name : ''}! Kira te espera. ${r ? `Toca la sesión ${i + 1}: ${r.title.toLowerCase()}.` : ''}`);
   toast(Native.isApp ? 'Notificación enviada' : 'En el navegador solo se muestra si das permiso', 'bell');
 };
 
@@ -540,7 +539,7 @@ SCREENS.onboarding = {
         <div class="field"><label>¿Cómo te llamas?</label><input class="inp" id="ob-name" placeholder="Tu nombre" autocomplete="off"></div>
         <div class="grid2"><div class="field"><label>Edad (opcional)</label><input class="inp" id="ob-age" inputmode="numeric"></div>
         <div class="field"><label>Aviso de buenos días</label><input class="inp" type="time" id="ob-time" value="${S.notif.morning.time}"></div></div>
-        <div class="small mut" style="margin-bottom:12px">Tu rutina semanal ya está cargada (lunes a sábado, domingo descanso) y equipamiento: 2 mancuernas de 3 a 10 kg + elíptica. Todo es editable.</div>
+        <div class="small mut" style="margin-bottom:12px">Tu plan de 4 sesiones ya está cargado (piernas, fútbol, empuje y tirón, con elíptica) y equipamiento: 2 mancuernas de 3 a 10 kg + elíptica. Todo es editable.</div>
         <button class="btn primary block" data-a="obStart">${ic('play')} Empezar</button></div></div>`;
   }
 };

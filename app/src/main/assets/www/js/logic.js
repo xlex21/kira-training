@@ -19,6 +19,19 @@ function defaultRoutine() {
   return r;
 }
 
+function defaultPlan() {
+  return {
+    notes: PLAN_NOTES.slice(),
+    sessions: DEFAULT_PLAN.map(src => ({
+      id: uid(), title: src.title, sub: src.sub || '', elliptical: !!src.elliptical, ellTarget: src.ellTarget || 20,
+      items: src.items.map(([exId, n, kg, val, target, rest]) => {
+        const ex = exById(exId); const t = ex ? ex.type : 'weight';
+        return { exId, target: target || '', rest: rest ?? (t === 'weight' ? 75 : 45), sets: Array.from({ length: n }, () => t === 'time' ? { sec: val } : t === 'weight' ? { kg, reps: val } : { reps: val }) };
+      })
+    }))
+  };
+}
+
 function defaultState() {
   return {
     v: 1,
@@ -35,6 +48,7 @@ function defaultState() {
       goals: { on: true, day: 3, time: '13:00' }
     },
     routine: defaultRoutine(),
+    plan: defaultPlan(),
     customExercises: [],
     goals: [
       { id: uid(), type: 'week_sessions', target: 6, text: '' },
@@ -50,10 +64,16 @@ function defaultState() {
 
 function migrate() {
   const d = defaultState();
+  const needPlan = !S.plan || !S.plan.sessions;
   for (const k of Object.keys(d)) if (S[k] === undefined) S[k] = d[k];
   for (const k of ['profile', 'equipment', 'prefs', 'notif', 'meta']) S[k] = Object.assign({}, d[k], S[k]);
   for (const k of Object.keys(d.notif)) S.notif[k] = Object.assign({}, d.notif[k], S.notif[k]);
   for (let i = 0; i < 7; i++) if (!S.routine[i]) S.routine[i] = d.routine[i];
+  if (needPlan) {
+    S.plan = d.plan;
+    for (const g of S.goals) if (g.type === 'week_sessions' && g.target === 6) g.target = 4;
+    for (const g of S.goals) if (g.type === 'week_elliptical' && g.target === 150) g.target = 60;
+  }
 }
 
 async function loadState() {
@@ -143,29 +163,37 @@ function computePRs(session) {
    Un día cuenta como activo si hay al menos una sesión registrada.
    Los días de descanso programados y las ausencias de "descanso planificado" son neutros:
    no suman ni rompen la racha. El día de hoy sin entrenar tampoco rompe. */
+/* Plan por orden: la siguiente sesión es la que sigue a la última realizada del plan. */
+function planNextIndex() {
+  const n = S.plan.sessions.length; if (!n) return -1;
+  const last = sessionsDesc().find(s => s.planIdx !== undefined && s.planIdx !== null && s.planIdx < n);
+  return last ? (last.planIdx + 1) % n : 0;
+}
+function planEllTarget(i) { const p = S.plan.sessions[i]; return (p && p.ellTarget) || S.equipment.ellipticalTarget; }
+
+/* Hasta 2 días seguidos de recuperación no rompen la racha (el plan no obliga a días fijos). */
+const RECOVERY_DAYS = 2;
 function dayState(key, todayKey = dkey()) {
   if (S.sessions.some(s => s.day === key)) return 'active';
   const ab = absenceOn(key);
-  const wd = parseKey(key).getDay();
-  if (S.routine[wd] && S.routine[wd].rest) return 'rest';
   if (ab && ab.reason === 'planned') return 'rest';
   if (key > todayKey) return 'future';
   if (key === todayKey) return 'pending';
-  return ab ? 'absence' : 'missed';
+  return ab ? 'absence' : 'idle';
 }
 
 function streakInfo() {
   const todayKey = dkey();
   if (!S.sessions.length) return { current: 0, best: 0, activeDays: 0, brokenRecently: false };
   const first = S.sessions.reduce((m, s) => s.day < m ? s.day : m, todayKey);
-  let cur = 0, best = 0, activeDays = 0, lastBreak = null;
+  let cur = 0, best = 0, activeDays = 0, lastBreak = null, gap = 0;
   for (let d = parseKey(first); dkey(d) <= todayKey; d = addDays(d, 1)) {
     const k = dkey(d), st = dayState(k, todayKey);
-    if (st === 'active') { cur++; activeDays++; best = Math.max(best, cur); }
-    else if (st === 'missed' || st === 'absence') { if (cur > 0) lastBreak = k; cur = 0; }
+    if (st === 'active') { cur++; activeDays++; best = Math.max(best, cur); gap = 0; }
+    else if (st === 'idle' || st === 'absence') { gap++; if (gap > RECOVERY_DAYS && cur > 0) { lastBreak = k; cur = 0; } }
   }
   const yesterday = dkey(addDays(new Date(), -1));
-  return { current: cur, best, activeDays, brokenRecently: cur === 0 && lastBreak !== null && lastBreak >= dkey(addDays(new Date(), -3)), lastBreak, yesterdayMissed: dayState(yesterday) === 'missed' };
+  return { current: cur, best, activeDays, brokenRecently: cur === 0 && lastBreak !== null && lastBreak >= dkey(addDays(new Date(), -3)), lastBreak, yesterdayMissed: dayState(yesterday) === 'idle' };
 }
 
 function daysSinceLastActivity(beforeKey) {
@@ -183,15 +211,15 @@ function weekInfo(ref = new Date()) {
   for (let i = 0; i < 7; i++) {
     const d = addDays(start, i), k = dkey(d), wd = d.getDay();
     const st = dayState(k, todayKey);
-    const rest = !!S.routine[wd].rest;
-    if (!rest) planned++;
+    const rest = st === 'rest';
     const ss = sessionsOn(k);
-    if (ss.length) done += rest ? 0 : 1;
+    if (ss.length) done++;
     for (const s of ss) { secs += s.dur || 0; if (s.elliptical && s.elliptical.done) ellSecs += s.elliptical.sec || 0; }
     days.push({ d, k, wd, st, rest, active: ss.length > 0, today: k === todayKey, absence: absenceOn(k) });
   }
   const activeDays = days.filter(x => x.active).length;
-  return { start, days, planned, done, activeDays, secs, ellSecs, complete: planned > 0 && days.every(x => x.rest || x.active) };
+  planned = S.plan.sessions.length;
+  return { start, days, planned, done, activeDays, secs, ellSecs, complete: planned > 0 && done >= planned };
 }
 
 /* ---------------- objetivos ---------------- */
@@ -245,21 +273,19 @@ function buildNotifConfig() {
   const per = (fn) => { const o = {}; for (let d = 0; d < 7; d++) o[d] = fn(d) || ''; return o; };
   const greetName = name ? `, ${name}` : '';
   const alarms = [];
-  if (n.morning.on) alarms.push({
-    id: 1, time: n.morning.time, title: 'KIRA TRAINING',
-    bodies: per(d => {
-      const r = S.routine[d];
-      if (r.rest) return n.morning.restDays ? `¡Buenos días${greetName}! Hoy es día de descanso. Kira también descansa. Si te apetece, elíptica suave opcional.` : '';
-      return `¡Buenos días${greetName}! Kira te espera. Hoy toca ${r.title.toLowerCase()}. ¿Preparamos el entrenamiento?`;
-    })
+  const ni = planNextIndex(), ps = S.plan.sessions[ni];
+  const nextTxt = ps ? `sesión ${ni + 1}: ${ps.title.toLowerCase()}` : '';
+  if (n.morning.on && ps) alarms.push({
+    id: 1, time: n.morning.time, title: 'KIRA TRAINING', skipFlag: n.morning.restDays ? '' : 'trained',
+    bodies: per(() => `¡Buenos días${greetName}! Kira te espera. Toca la ${nextTxt}. Si necesitas recuperar, hoy también puedes descansar.`)
   });
-  if (n.reminder.on) alarms.push({
+  if (n.reminder.on && ps) alarms.push({
     id: 2, time: n.reminder.time, title: 'Recordatorio de entrenamiento', skipFlag: 'trained',
-    bodies: per(d => S.routine[d].rest ? '' : `Aún no has registrado el entrenamiento de hoy: ${S.routine[d].title.toLowerCase()}. Kira está lista. 💪`)
+    bodies: per(() => `Aún no has entrenado hoy. Siguiente: ${nextTxt}. Kira está lista. 💪`)
   });
   if (n.elliptical.on && S.equipment.elliptical) alarms.push({
     id: 3, time: n.elliptical.time, title: 'Elíptica', skipFlag: 'elliptical',
-    bodies: per(d => S.routine[d].elliptical ? `¿Elíptica hoy? Objetivo: ${S.equipment.ellipticalTarget} minutos. Es opcional, pero suma.` : '')
+    bodies: per(() => `¿Elíptica hoy? ${ps ? planEllTarget(ni) : S.equipment.ellipticalTarget} minutos a ritmo moderado. Opcional, pero suma.`)
   });
   if (n.weekly.on) alarms.push({ id: 4, time: n.weekly.time, title: 'Resumen semanal', bodies: per(d => d === +n.weekly.day ? weeklyText() : '') });
   if (n.goals.on) { const gt = goalsText(); alarms.push({ id: 5, time: n.goals.time, title: 'Objetivos pendientes', bodies: per(d => d === +n.goals.day ? gt : '') }); }
